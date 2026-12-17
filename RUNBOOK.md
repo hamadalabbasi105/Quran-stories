@@ -19,12 +19,24 @@ The 7 AM scheduled task follows this file. Change the rules here, not in the tas
 3. Run render.py. If it prints `text too long`, shorten the story/meaning faithfully (keep the meaning, same sources) and retry, at most twice. Any other RENDER ERROR: do not post; report it.
 4. Look at the three slides (Read the images) and check nothing overlaps or is cut off.
 5. Commit the day's folder and push to `main`. Get the commit SHA with `git rev-parse HEAD`.
-6. Post with Windsor `execute_action`, connector `instagram`, action `create_story`, account `17841455318700489`, in order 1 → 2 → 3, with
-   `image_url = https://raw.githubusercontent.com/hamadalabbasi105/Quran-stories/<SHA>/YYYY-MM-DD/<n>.jpg`
-   (the SHA in the URL avoids cached old images). On Fridays post `friday.jpg` as a 4th Story.
-   If a post fails, retry that slide once. If it still fails, stop. Don't post later slides out of order.
-7. Record the media ids in `posted.json`, commit, and push.
-8. Mention the result in the morning email: Stories posted (or the exact error). On Fridays, include the download link to friday.jpg for reposting on a personal account.
+6. HEALTH CHECK before any post: Windsor `get_data`, connector `instagram`, account `17841455318700489`, fields `followers_count`, `media_count`, date_preset `last_1dT`, force_refresh true.
+   - If it errors (checkpoint, "log in to www.instagram.com", "sign in again", no account configured): post NOTHING today. Add today's date to `blocked.json` with a short reason, commit and push. Go straight to the email (step 9, blocked version).
+7. HUMAN-LIKE TIMING (Instagram flags bursts of posts from servers):
+   - Normal day: wait until a random time between 06:50 and 07:20 Bahrain time before the first post (use `sleep` in chunks of at most 9 minutes; pick the time with python `random`).
+   - Cool-down day: if `blocked.json` has a date within the last 3 days, wait until a random time between 07:10 and 07:30 instead, and use the longer gaps below.
+   - Between slides wait a random 60–180 seconds (cool-down day: 180–300 seconds).
+8. Post with Windsor `execute_action`, connector `instagram`, action `create_story`, account `17841455318700489`, in order 1 → 2 → 3 (Fridays: then `friday.jpg`), with
+   `image_url = https://raw.githubusercontent.com/hamadalabbasi105/Quran-stories/<SHA>/YYYY-MM-DD/<n>.jpg`.
+   If a post fails, wait 2 minutes and retry that slide once. If it still fails, stop (no later slides) and treat it like a blocked day. Never retry in a loop.
+   Record each media id in `posted.json`; commit and push at the end.
+9. EMAIL (send after posting):
+   - Posted: end with "📱 الستوري: نُشرت (<n> شرائح) الساعة <time>".
+   - Blocked: put a box at the TOP of the email, before the verse: "⚠️ الستوري متوقفة اليوم", the exact error, and the fix:
+     (1) سجّل الدخول من موقع www.instagram.com في المتصفح (وليس من التطبيق) بحساب al.quran.kareem105 وأكمل كل الطلبات،
+     (2) ثم أعد الربط من الرابط المرفق واختر الحساب واضغط الزر الأخضر.
+     Get the reconnect link at run time from Windsor `get_connector_connect_info` (connector `instagram`). Never write that link into this repository.
+   - Fridays: include the friday.jpg link.
+10. Missed days are never posted later. Each day posts only its own set.
 
 ## Never
 - Never change account settings, follow, comment, DM or delete anything, and never start ads. Account-growth ideas go in the email as suggestions only; Hamad decides.
